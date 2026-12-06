@@ -20,16 +20,21 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_PROD = Boolean(process.env.VERCEL || process.env.NODE_ENV === 'production');
 const JWT_SECRET = process.env.JWT_SECRET;
 const ADMIN_USER = process.env.ADMIN_USER;
 const ADMIN_PASS_HASH = process.env.ADMIN_PASS_HASH;
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || '001stiwari9589@gmail.com';
 const COOKIE_NAME = 'vedic_admin_token';
+const isSmtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
 if (!JWT_SECRET || !ADMIN_USER || !ADMIN_PASS_HASH) {
   console.warn('⚠️ SECURITY WARNING: JWT_SECRET, ADMIN_USER, or ADMIN_PASS_HASH missing in .env. Admin login is disabled.');
+}
+if (!isSmtpConfigured) {
+  console.warn('⚠️ SMTP WARNING: SMTP_HOST, SMTP_USER, or SMTP_PASS missing. Email delivery is disabled.');
 }
 
 // Helmet security headers
@@ -66,6 +71,7 @@ app.use(cors({
 
 app.use(cookieParser());
 app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '50kb' }));
 
 // Express Rate Limiting
 const loginLimiter = rateLimit({
@@ -96,7 +102,7 @@ const indianMobileSchema = z.string().trim().refine((val) => {
   return /^[6-9]\d{9}$/.test(normalized);
 }, 'Please provide a valid 10-digit Indian mobile number.');
 
-const nameRegex = /^[a-zA-Z\s.\u0900-\u097F]{2,120}$/;
+const nameRegex = /^[a-zA-Z\s.'\u0900-\u097F-]{2,120}$/;
 
 const bookingSchemaZod = z.object({
   fullName: z.string().trim().regex(nameRegex, 'Please provide a valid full name (letters only, min 2 characters).'),
@@ -189,18 +195,38 @@ const saveLocalStore = () => {
   }
 };
 
-// MongoDB Connection
+// MongoDB Connection (with cold-start await helper for serverless)
 let isMongoConnected = false;
 const MONGO_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/vedic_puja';
 
-mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 2000 })
+let dbConnectPromise = mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 })
   .then(() => {
     isMongoConnected = true;
     console.log('✅ Connected to MongoDB successfully.');
   })
-  .catch(() => {
-    console.log('ℹ️ MongoDB not detected locally. Running with local JSON storage.');
+  .catch((err) => {
+    isMongoConnected = false;
+    console.warn('ℹ️ MongoDB connection unavailable:', err.message);
   });
+
+const ensureDb = async (req, res, next) => {
+  if (mongoose.connection.readyState === 1) {
+    isMongoConnected = true;
+    return next();
+  }
+  try {
+    await Promise.race([
+      dbConnectPromise,
+      new Promise((resolve) => setTimeout(resolve, 5000)),
+    ]);
+  } catch {
+    // handled below via readyState check
+  }
+  isMongoConnected = mongoose.connection.readyState === 1;
+  return next();
+};
+
+app.use('/api', ensureDb);
 
 // Mongoose Schemas
 const bookingSchema = new mongoose.Schema({
@@ -242,11 +268,12 @@ const reviewSchema = new mongoose.Schema({
   rating: { type: Number, required: true, min: 1, max: 5 },
   comment: { type: String, required: true },
   date: { type: String, default: '' },
+  approved: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
 });
 const ReviewModel = mongoose.model('Review', reviewSchema);
 
-// Nodemailer Transporter (Gmail requires a 16-char App Password)
+// Nodemailer Transporter (returns null if SMTP is not configured)
 const createTransporter = () => {
   const smtpHost = process.env.SMTP_HOST;
   const smtpUser = process.env.SMTP_USER;
@@ -260,17 +287,34 @@ const createTransporter = () => {
       auth: { user: smtpUser, pass: smtpPass },
     });
   }
-  return nodemailer.createTransport({ jsonTransport: true });
+  return null;
 };
 
+const sendMailWithTimeout = (transporter, mailOptions, timeoutMs = 8000) =>
+  Promise.race([
+    transporter.sendMail(mailOptions),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`SMTP timeout (${timeoutMs}ms)`)), timeoutMs)
+    ),
+  ]);
+
 const SITE_BASE_URL = 'https://aaushman-puja.vercel.app';
-const APPROVAL_SECRET = JWT_SECRET || 'aaushman_puja_approval_hmac_secret';
+const APPROVAL_SECRET = JWT_SECRET || '';
+const APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const generateApprovalToken = (id) =>
-  crypto.createHmac('sha256', APPROVAL_SECRET).update(String(id)).digest('hex');
+const generateApprovalToken = (id, decision, exp) => {
+  if (!APPROVAL_SECRET) return '';
+  return crypto
+    .createHmac('sha256', APPROVAL_SECRET)
+    .update(`${String(id)}:${String(decision)}:${String(exp)}`)
+    .digest('hex');
+};
 
-const verifyApprovalToken = (id, token) => {
-  const expected = generateApprovalToken(id);
+const verifyApprovalToken = (id, decision, exp, token) => {
+  if (!APPROVAL_SECRET) return false;
+  const expNum = Number(exp);
+  if (!Number.isFinite(expNum) || Date.now() > expNum) return false;
+  const expected = generateApprovalToken(id, decision, expNum);
   return safeCompare(expected, String(token || ''));
 };
 
@@ -308,6 +352,10 @@ const wrapAaushmanEmail = (badgeText, heading, bodyHtml) => `
 const sendBookingNotification = async (booking, panditEmail = '') => {
   try {
     const transporter = createTransporter();
+    if (!transporter) {
+      console.warn('Skipping booking email: SMTP not configured.');
+      return;
+    }
     const cleanPhone = booking.mobile ? booking.mobile.replace(/[^0-9]/g, '') : '';
     const bodyHtml = `
       <div style="background:#FFF8EC;border:1px solid #EBD5B0;border-radius:14px;padding:18px 20px;margin-bottom:22px;">
@@ -359,13 +407,29 @@ const sendBookingNotification = async (booking, panditEmail = '') => {
       recipients.push(panditEmail);
     }
 
-    await transporter.sendMail({
+    await sendMailWithTimeout(transporter, {
       from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
       to: recipients.join(', '),
-      ...(booking.email ? { cc: booking.email } : {}),
       subject: `[Aaushman Puja] New Booking: ${booking.puja} - ${booking.fullName}`,
       html: wrapAaushmanEmail('New Puja Booking', `New Puja Booking: ${booking.puja}`, bodyHtml),
     });
+
+    if (booking.email) {
+      const customerHtml = `
+        <div style="background:#FFF8EC;border:1px solid #EBD5B0;border-radius:14px;padding:18px 20px;font-size:16px;line-height:1.7;">
+          <p style="margin:0 0 12px;">Namaste <strong>${escapeHtml(booking.fullName)}</strong>,</p>
+          <p style="margin:0 0 12px;">Aapki booking enquiry mil gayi hai. Hamare Vedic Acharya jald hi aapse sampark karenge.</p>
+          <p style="margin:0 0 6px;"><strong>Puja:</strong> ${escapeHtml(booking.puja)}</p>
+          <p style="margin:0 0 6px;"><strong>Mobile:</strong> ${escapeHtml(booking.mobile)}</p>
+          <p style="margin:0;"><strong>City / Location:</strong> ${escapeHtml(booking.city)}</p>
+        </div>`;
+      await sendMailWithTimeout(transporter, {
+        from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
+        to: booking.email,
+        subject: `Aaushman Puja — Booking Enquiry Received (${booking.puja})`,
+        html: wrapAaushmanEmail('Booking Confirmation', 'Aapki Booking Enquiry Mil Gayi Hai', customerHtml),
+      });
+    }
   } catch (err) {
     console.error('Booking email error:', err.message);
   }
@@ -374,6 +438,10 @@ const sendBookingNotification = async (booking, panditEmail = '') => {
 const sendContactNotification = async ({ name, email, phone, message }) => {
   try {
     const transporter = createTransporter();
+    if (!transporter) {
+      console.warn('Skipping contact email: SMTP not configured.');
+      return;
+    }
     const cleanPhone = phone ? phone.replace(/[^0-9]/g, '') : '';
     const bodyHtml = `
       <div style="background:#FFF8EC;border:1px solid #EBD5B0;border-radius:14px;padding:18px 20px;font-size:16px;line-height:1.7;margin-bottom:20px;">
@@ -384,7 +452,7 @@ const sendContactNotification = async ({ name, email, phone, message }) => {
       </div>
       ${cleanPhone ? `<a href="tel:${cleanPhone}" style="display:inline-block;background:#E65100;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-right:10px;">Call Now</a><a href="https://wa.me/91${cleanPhone.slice(-10)}" style="display:inline-block;background:#25D366;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;">WhatsApp</a>` : ''}`;
 
-    await transporter.sendMail({
+    await sendMailWithTimeout(transporter, {
       from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
       to: ADMIN_EMAIL,
       replyTo: email,
@@ -399,10 +467,24 @@ const sendContactNotification = async ({ name, email, phone, message }) => {
 const sendBrahminNotification = async (brahmin) => {
   try {
     const transporter = createTransporter();
+    if (!transporter) {
+      console.warn('Skipping brahmin email: SMTP not configured.');
+      return;
+    }
     const idStr = String(brahmin._id);
-    const token = generateApprovalToken(idStr);
-    const approveUrl = `${SITE_BASE_URL}/api/brahmins/action?id=${encodeURIComponent(idStr)}&decision=approve&token=${encodeURIComponent(token)}`;
-    const rejectUrl = `${SITE_BASE_URL}/api/brahmins/action?id=${encodeURIComponent(idStr)}&decision=reject&token=${encodeURIComponent(token)}`;
+    const exp = Date.now() + APPROVAL_TTL_MS;
+    const approveToken = generateApprovalToken(idStr, 'approve', exp);
+    const rejectToken = generateApprovalToken(idStr, 'reject', exp);
+    const approveUrl = `${SITE_BASE_URL}/api/brahmins/action?id=${encodeURIComponent(idStr)}&decision=approve&exp=${exp}&token=${encodeURIComponent(approveToken)}`;
+    const rejectUrl = `${SITE_BASE_URL}/api/brahmins/action?id=${encodeURIComponent(idStr)}&decision=reject&exp=${exp}&token=${encodeURIComponent(rejectToken)}`;
+
+    const actionButtons = APPROVAL_SECRET
+      ? `<div style="text-align:left;">
+           <a href="${approveUrl}" style="display:inline-block;background:#16A34A;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-right:10px;margin-bottom:8px;">✓ Approve Pandit</a>
+           <a href="${rejectUrl}" style="display:inline-block;background:#DC2626;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-bottom:8px;">✕ Reject Application</a>
+         </div>
+         <p style="font-size:13px;color:#8D6E63;margin-top:12px;">Approving will display this Acharya on the Aaushman Puja website and route their bookings to ${escapeHtml(brahmin.email)}.</p>`
+      : `<p style="font-size:13px;color:#8D6E63;">Approve/Reject links disabled (JWT_SECRET not configured).</p>`;
 
     const bodyHtml = `
       <div style="background:#FFF8EC;border:1px solid #EBD5B0;border-radius:14px;padding:18px 20px;font-size:16px;line-height:1.7;margin-bottom:22px;">
@@ -415,12 +497,8 @@ const sendBrahminNotification = async (brahmin) => {
         <p style="margin:0;"><strong>Languages:</strong> ${escapeHtml(brahmin.languages)}</p>
         ${brahmin.gotra ? `<p style="margin:8px 0 0;"><strong>Gotra:</strong> ${escapeHtml(brahmin.gotra)}</p>` : ''}
       </div>
-      <div style="text-align:left;">
-        <a href="${approveUrl}" style="display:inline-block;background:#16A34A;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-right:10px;margin-bottom:8px;">✓ Approve Pandit</a>
-        <a href="${rejectUrl}" style="display:inline-block;background:#DC2626;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-bottom:8px;">✕ Reject Application</a>
-      </div>
-      <p style="font-size:13px;color:#8D6E63;margin-top:12px;">Approving will display this Acharya on the Aaushman Puja website and route their bookings to ${escapeHtml(brahmin.email)}.</p>`;
-    await transporter.sendMail({
+      ${actionButtons}`;
+    await sendMailWithTimeout(transporter, {
       from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
       to: ADMIN_EMAIL,
       replyTo: brahmin.email,
@@ -531,6 +609,13 @@ app.post('/api/bookings', formLimiter, async (req, res) => {
     }
 
     const input = parsed.data;
+    if (IS_PROD && !isMongoConnected) {
+      return res.status(503).json({
+        success: false,
+        message: 'Service temporarily unavailable, please call us at +91 9589018011.',
+      });
+    }
+
     let savedBooking;
     if (isMongoConnected) {
       const newBooking = new BookingModel({ ...input, status: 'New' });
@@ -625,6 +710,9 @@ app.patch('/api/bookings/:id/status', verifyAdminToken, async (req, res) => {
 
     let updated;
     if (isMongoConnected) {
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({ success: false, message: 'Booking not found' });
+      }
       updated = await BookingModel.findByIdAndUpdate(id, { status }, { new: true });
     } else {
       const index = localStore.bookings.findIndex((b) => b._id === id);
@@ -648,9 +736,19 @@ app.delete('/api/bookings/:id', verifyAdminToken, async (req, res) => {
   try {
     const { id } = req.params;
     if (isMongoConnected) {
-      await BookingModel.findByIdAndDelete(id);
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({ success: false, message: 'Booking not found' });
+      }
+      const deleted = await BookingModel.findByIdAndDelete(id);
+      if (!deleted) {
+        return res.status(404).json({ success: false, message: 'Booking not found' });
+      }
     } else {
+      const prevLen = localStore.bookings.length;
       localStore.bookings = localStore.bookings.filter((b) => b._id !== id);
+      if (localStore.bookings.length === prevLen) {
+        return res.status(404).json({ success: false, message: 'Booking not found' });
+      }
       saveLocalStore();
     }
     return res.json({ success: true, message: 'Booking enquiry deleted successfully' });
@@ -669,6 +767,13 @@ app.post('/api/brahmins', formLimiter, async (req, res) => {
     }
 
     const input = parsed.data;
+    if (IS_PROD && !isMongoConnected) {
+      return res.status(503).json({
+        success: false,
+        message: 'Service temporarily unavailable, please call us at +91 9589018011.',
+      });
+    }
+
     let savedBrahmin;
     if (isMongoConnected) {
       const newBrahmin = new BrahminModel({ ...input, status: 'Pending Verification' });
@@ -722,21 +827,65 @@ app.get('/api/brahmins/public', async (req, res) => {
   }
 });
 
-// One-Click Email Approve / Reject Handler (Signed HMAC Token)
-app.get('/api/brahmins/action', async (req, res) => {
-  const { id, decision, token } = req.query;
-  if (!id || !decision || !token || !['approve', 'reject'].includes(String(decision))) {
+// Email Approve / Reject Confirmation Page (GET does NOT mutate state; prevents email scanner auto-trigger)
+app.get('/api/brahmins/action', (req, res) => {
+  if (!APPROVAL_SECRET) {
+    return res.status(503).send('<h2>Approval feature is disabled (JWT_SECRET not configured).</h2>');
+  }
+  const { id, decision, exp, token } = req.query;
+  if (!id || !decision || !exp || !token || !['approve', 'reject'].includes(String(decision))) {
     return res.status(400).send('<h2>Invalid approval link.</h2>');
   }
-  if (!verifyApprovalToken(String(id), String(token))) {
-    return res.status(403).send('<h2>Invalid or expired security token.</h2>');
+  if (!verifyApprovalToken(String(id), String(decision), String(exp), String(token))) {
+    return res.status(403).send('<h2>Invalid or expired security token (links expire after 7 days).</h2>');
+  }
+
+  const isApprove = decision === 'approve';
+  return res.send(`
+    <!doctype html>
+    <html>
+      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aaushman Puja — Confirm Action</title></head>
+      <body style="font-family:Arial,sans-serif;background:#FFF8EC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;">
+        <div style="max-width:460px;width:100%;background:#FFFFFF;border:2px solid #EBD5B0;border-radius:18px;padding:32px;text-align:center;box-shadow:0 10px 30px rgba(74,28,12,0.1);">
+          <h1 style="margin:0 0 12px;color:#4A1C0C;font-size:22px;">Confirm Acharya ${isApprove ? 'Approval' : 'Rejection'}</h1>
+          <p style="color:#5D4037;font-size:15px;line-height:1.6;margin:0 0 24px;">
+            Click the button below to confirm that you want to <strong>${isApprove ? 'Approve' : 'Reject'}</strong> this Acharya application.
+          </p>
+          <form method="POST" action="/api/brahmins/action">
+            <input type="hidden" name="id" value="${escapeHtml(String(id))}" />
+            <input type="hidden" name="decision" value="${escapeHtml(String(decision))}" />
+            <input type="hidden" name="exp" value="${escapeHtml(String(exp))}" />
+            <input type="hidden" name="token" value="${escapeHtml(String(token))}" />
+            <button type="submit" style="background:${isApprove ? '#16A34A' : '#DC2626'};color:#FFFFFF;border:none;padding:13px 28px;border-radius:999px;font-weight:700;font-size:15px;cursor:pointer;">
+              ${isApprove ? '✓ Confirm Approve' : '✕ Confirm Reject'}
+            </button>
+          </form>
+        </div>
+      </body>
+    </html>`);
+});
+
+// One-Click Email Approve / Reject POST Handler (Signed HMAC Token with 7-day expiry)
+app.post('/api/brahmins/action', async (req, res) => {
+  if (!APPROVAL_SECRET) {
+    return res.status(503).send('<h2>Approval feature is disabled (JWT_SECRET not configured).</h2>');
+  }
+  const { id, decision, exp, token } = req.body;
+  if (!id || !decision || !exp || !token || !['approve', 'reject'].includes(String(decision))) {
+    return res.status(400).send('<h2>Invalid approval request.</h2>');
+  }
+  if (!verifyApprovalToken(String(id), String(decision), String(exp), String(token))) {
+    return res.status(403).send('<h2>Invalid or expired security token (links expire after 7 days).</h2>');
   }
 
   const newStatus = decision === 'approve' ? 'Approved' : 'Rejected';
   let foundName = '';
 
   try {
-    if (isMongoConnected && mongoose.Types.ObjectId.isValid(String(id))) {
+    if (isMongoConnected) {
+      if (!mongoose.Types.ObjectId.isValid(String(id))) {
+        return res.status(404).send('<h2>Acharya application not found.</h2>');
+      }
       const updated = await BrahminModel.findByIdAndUpdate(
         String(id),
         { status: newStatus },
@@ -753,7 +902,7 @@ app.get('/api/brahmins/action', async (req, res) => {
     }
 
     if (!foundName) {
-      return res.status(404).send('<h2>Acharya application not found (server storage may have reset if MongoDB is not connected).</h2>');
+      return res.status(404).send('<h2>Acharya application not found.</h2>');
     }
 
     const isApproved = newStatus === 'Approved';
@@ -816,19 +965,21 @@ app.get('/api/stats', verifyAdminToken, async (req, res) => {
   }
 });
 
-// Reviews: Get published devotee reviews
+// Reviews: Get published (approved) devotee reviews
 app.get('/api/reviews', async (req, res) => {
   try {
     const reviews = isMongoConnected
-      ? await ReviewModel.find().sort({ createdAt: -1 }).limit(50)
-      : [...(localStore.reviews || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      ? await ReviewModel.find({ approved: true }).sort({ createdAt: -1 }).limit(50)
+      : [...(localStore.reviews || [])]
+          .filter((r) => r.approved === true)
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return res.json({ success: true, reviews });
   } catch {
     return res.status(500).json({ success: false, message: 'Failed to load reviews.' });
   }
 });
 
-// Reviews: Submit a new devotee review
+// Reviews: Submit a new devotee review (saved with approved: false for moderation)
 app.post('/api/reviews', formLimiter, async (req, res) => {
   try {
     const parsed = reviewSchemaZod.safeParse(req.body);
@@ -837,17 +988,26 @@ app.post('/api/reviews', formLimiter, async (req, res) => {
     }
 
     const input = parsed.data;
+    if (IS_PROD && !isMongoConnected) {
+      return res.status(503).json({
+        success: false,
+        message: 'Service temporarily unavailable, please call us at +91 9589018011.',
+      });
+    }
+
     const formattedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     let savedReview;
 
     if (isMongoConnected) {
-      const doc = new ReviewModel({ ...input, date: formattedDate });
+      const doc = new ReviewModel({ ...input, date: formattedDate, approved: false });
       savedReview = await doc.save();
     } else {
       savedReview = {
+        _id: 'rev_' + Date.now() + '_' + crypto.randomBytes(2).toString('hex'),
         id: 'rev_' + Date.now() + '_' + crypto.randomBytes(2).toString('hex'),
         ...input,
         date: formattedDate,
+        approved: false,
         createdAt: new Date().toISOString(),
       };
       if (!Array.isArray(localStore.reviews)) localStore.reviews = [];
@@ -855,10 +1015,75 @@ app.post('/api/reviews', formLimiter, async (req, res) => {
       saveLocalStore();
     }
 
-    return res.status(201).json({ success: true, review: savedReview });
+    return res.status(201).json({
+      success: true,
+      message: 'Review admin approval ke baad dikhega.',
+      review: savedReview,
+    });
   } catch (error) {
     console.error('Review submit error:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to submit review.' });
+  }
+});
+
+// Reviews Moderation (Admin only)
+app.get('/api/admin/reviews', verifyAdminToken, async (req, res) => {
+  try {
+    const reviews = isMongoConnected
+      ? await ReviewModel.find().sort({ createdAt: -1 })
+      : [...(localStore.reviews || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return res.json({ success: true, count: reviews.length, reviews });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Failed to load reviews.' });
+  }
+});
+
+app.patch('/api/reviews/:id/approve', verifyAdminToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    let updated;
+    if (isMongoConnected) {
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({ success: false, message: 'Review not found' });
+      }
+      updated = await ReviewModel.findByIdAndUpdate(id, { approved: true }, { new: true });
+    } else {
+      const idx = (localStore.reviews || []).findIndex((r) => String(r._id || r.id) === String(id));
+      if (idx !== -1) {
+        localStore.reviews[idx].approved = true;
+        saveLocalStore();
+        updated = localStore.reviews[idx];
+      }
+    }
+    if (!updated) return res.status(404).json({ success: false, message: 'Review not found' });
+    return res.json({ success: true, message: 'Review approved', review: updated });
+  } catch (err) {
+    console.error('Approve review error:', err.message);
+    return res.status(500).json({ success: false, message: 'Failed to approve review' });
+  }
+});
+
+app.delete('/api/reviews/:id', verifyAdminToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (isMongoConnected) {
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(404).json({ success: false, message: 'Review not found' });
+      }
+      const deleted = await ReviewModel.findByIdAndDelete(id);
+      if (!deleted) return res.status(404).json({ success: false, message: 'Review not found' });
+    } else {
+      const prevLen = (localStore.reviews || []).length;
+      localStore.reviews = (localStore.reviews || []).filter((r) => String(r._id || r.id) !== String(id));
+      if (localStore.reviews.length === prevLen) {
+        return res.status(404).json({ success: false, message: 'Review not found' });
+      }
+      saveLocalStore();
+    }
+    return res.json({ success: true, message: 'Review deleted' });
+  } catch (err) {
+    console.error('Delete review error:', err.message);
+    return res.status(500).json({ success: false, message: 'Failed to delete review' });
   }
 });
 
@@ -868,14 +1093,14 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     service: 'Aaushman Puja API',
     mongoConnected: isMongoConnected,
-    smtpConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
+    smtpConfigured: isSmtpConfigured,
     timestamp: new Date().toISOString(),
   });
 });
 
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
-    console.log(`🕉️ Divine Vedic Puja Server running securely on port ${PORT}`);
+    console.log(`🕉️ Aaushman Puja Server running securely on port ${PORT}`);
   });
 }
 

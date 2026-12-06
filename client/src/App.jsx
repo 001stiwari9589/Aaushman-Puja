@@ -22,7 +22,13 @@ function MainAppContent() {
   const [isAdminRoute, setIsAdminRoute] = useState(
     () => window.location.pathname === '/admin'
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    try {
+      return !sessionStorage.getItem('divine_vedic_visited');
+    } catch {
+      return true;
+    }
+  });
   const [isBrahminModalOpen, setIsBrahminModalOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
   const [isMobileView, setIsMobileView] = useState(() =>
@@ -54,7 +60,7 @@ function MainAppContent() {
   useEffect(() => {
     if (isAdminRoute) return;
     const handleScroll = () => {
-      const sections = ['hero', 'services', 'about', 'why-us', 'how-it-works', 'booking', 'testimonials', 'faqs', 'contact'];
+      const sections = ['hero', 'services', 'about', 'pandits', 'booking', 'testimonials', 'faqs', 'contact'];
       const scrollPosition = window.scrollY + 180;
 
       for (const sectionId of sections) {

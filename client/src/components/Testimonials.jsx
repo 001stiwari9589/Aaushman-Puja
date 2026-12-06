@@ -6,7 +6,37 @@ import { useLanguage } from '../context/LanguageContext';
 export default function Testimonials() {
   const [reviews, setReviews] = useState(TESTIMONIALS_DATA);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const { t } = useLanguage();
+  const [showForm, setShowForm] = useState(false);
+  const [revForm, setRevForm] = useState({ name: '', location: '', puja: '', rating: 5, comment: '' });
+  const [revLoading, setRevLoading] = useState(false);
+  const [revMsg, setRevMsg] = useState('');
+  const [revErr, setRevErr] = useState('');
+  const { t, language } = useLanguage();
+
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+    setRevErr('');
+    setRevMsg('');
+    setRevLoading(true);
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(revForm),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setRevMsg(data.message || 'Review admin approval ke baad dikhega.');
+        setRevForm({ name: '', location: '', puja: '', rating: 5, comment: '' });
+      } else {
+        setRevErr(data.message || 'Unable to submit review.');
+      }
+    } catch {
+      setRevErr('Unable to submit review right now.');
+    } finally {
+      setRevLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetch('/api/reviews')
@@ -127,6 +157,92 @@ export default function Testimonials() {
             )}
           </div>
         )}
+        {/* Write a Review Toggle & Form */}
+        <div className="max-w-xl mx-auto mt-8 text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm((prev) => !prev);
+              setRevErr('');
+            }}
+            className="btn-saffron-outline text-xs sm:text-sm px-5 py-2 min-h-[42px]"
+          >
+            {showForm
+              ? language === 'hi' ? 'फॉर्म बंद करें' : 'Close Review Form'
+              : language === 'hi' ? 'अपना अनुभव लिखें' : 'Share Your Experience'}
+          </button>
+
+          {revMsg && (
+            <div className="mt-4 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl px-4 py-3 text-sm font-medium">
+              ✓ {revMsg}
+            </div>
+          )}
+
+          {showForm && (
+            <form
+              onSubmit={handleReviewSubmit}
+              className="mt-4 bg-[#FFFFFF] border border-[#EBD5B0] rounded-2xl p-5 text-left shadow-md space-y-3"
+            >
+              {revErr && (
+                <div className="bg-red-50 border border-red-300 text-red-800 rounded-lg px-3 py-2 text-xs">
+                  {revErr}
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  placeholder={language === 'hi' ? 'आपका नाम *' : 'Your Name *'}
+                  value={revForm.name}
+                  onChange={(e) => setRevForm((p) => ({ ...p, name: e.target.value }))}
+                  className="vedic-input text-sm"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder={language === 'hi' ? 'शहर *' : 'City *'}
+                  value={revForm.location}
+                  onChange={(e) => setRevForm((p) => ({ ...p, location: e.target.value }))}
+                  className="vedic-input text-sm"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  placeholder={language === 'hi' ? 'पूजा का नाम *' : 'Puja Name *'}
+                  value={revForm.puja}
+                  onChange={(e) => setRevForm((p) => ({ ...p, puja: e.target.value }))}
+                  className="vedic-input text-sm"
+                  required
+                />
+                <select
+                  value={revForm.rating}
+                  onChange={(e) => setRevForm((p) => ({ ...p, rating: Number(e.target.value) }))}
+                  className="vedic-input text-sm"
+                >
+                  <option value={5}>5 Stars ★★★★★</option>
+                  <option value={4}>4 Stars ★★★★</option>
+                  <option value={3}>3 Stars ★★★</option>
+                </select>
+              </div>
+              <textarea
+                rows={3}
+                placeholder={language === 'hi' ? 'अपना अनुभव लिखें (कम से कम 10 अक्षर) *' : 'Write your review (min 10 characters) *'}
+                value={revForm.comment}
+                onChange={(e) => setRevForm((p) => ({ ...p, comment: e.target.value }))}
+                className="vedic-input text-sm"
+                required
+              />
+              <button
+                type="submit"
+                disabled={revLoading}
+                className="btn-saffron-primary w-full text-sm min-h-[42px]"
+              >
+                {revLoading ? 'Submitting...' : language === 'hi' ? 'समीक्षा भेजें' : 'Submit Review'}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );

@@ -26,10 +26,33 @@ export default function AdminDashboard({ isOpen, onClose }) {
   const [stats, setStats] = useState({ total: 0, newCount: 0, confirmedCount: 0, completedCount: 0, totalBrahmins: 0 });
   const [bookings, setBookings] = useState([]);
   const [brahmins, setBrahmins] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [actionMsg, setActionMsg] = useState('');
+
+  // Set robots noindex, nofollow dynamically on /admin route
+  useEffect(() => {
+    if (!isOpen) return;
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    const prevContent = robotsMeta?.getAttribute('content') || '';
+    let created = false;
+    const targetMeta = robotsMeta || document.createElement('meta');
+    if (!robotsMeta) {
+      targetMeta.setAttribute('name', 'robots');
+      document.head.appendChild(targetMeta);
+      created = true;
+    }
+    targetMeta.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      if (created) {
+        targetMeta.remove();
+      } else if (prevContent) {
+        targetMeta.setAttribute('content', prevContent);
+      }
+    };
+  }, [isOpen]);
 
   // Verify existing httpOnly cookie session on mount
   useEffect(() => {
@@ -98,6 +121,10 @@ export default function AdminDashboard({ isOpen, onClose }) {
       const brahminsRes = await fetch('/api/brahmins', { credentials: 'include' });
       const brahminsData = await brahminsRes.json();
       if (brahminsData.success) setBrahmins(brahminsData.brahmins);
+
+      const reviewsRes = await fetch('/api/admin/reviews', { credentials: 'include' });
+      const reviewsData = await reviewsRes.json();
+      if (reviewsData.success) setReviews(reviewsData.reviews);
     } catch (err) {
       console.error('Fetch error:', err);
     } finally {
@@ -146,6 +173,41 @@ export default function AdminDashboard({ isOpen, onClose }) {
     }
   };
 
+  const handleApproveReview = async (id) => {
+    try {
+      const res = await fetch(`/api/reviews/${id}/approve`, {
+        method: 'PATCH',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setActionMsg('Review approved and published');
+        setTimeout(() => setActionMsg(''), 3000);
+        fetchDashboardData();
+      }
+    } catch (err) {
+      console.error('Approve review error:', err);
+    }
+  };
+
+  const handleDeleteReview = async (id) => {
+    if (!window.confirm('Delete this review permanently?')) return;
+    try {
+      const res = await fetch(`/api/reviews/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setActionMsg('Review deleted');
+        setTimeout(() => setActionMsg(''), 3000);
+        fetchDashboardData();
+      }
+    } catch (err) {
+      console.error('Delete review error:', err);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -158,7 +220,7 @@ export default function AdminDashboard({ isOpen, onClose }) {
           </div>
           <div>
             <div className="font-heading font-bold text-base sm:text-lg text-white">
-              Divine Vedic Admin Portal
+              Aaushman Puja Admin Portal
             </div>
             <div className="text-xs text-[#FFF1D6]/75">
               Puja Enquiries &amp; Brahmin Council Management
@@ -299,6 +361,17 @@ export default function AdminDashboard({ isOpen, onClose }) {
                 >
                   Registered Brahmins ({brahmins.length})
                 </button>
+
+                <button
+                  onClick={() => setActiveTab('reviews')}
+                  className={`min-h-[44px] px-4 rounded-lg font-bold text-sm cursor-pointer border ${
+                    activeTab === 'reviews'
+                      ? 'bg-[#E65100] text-white border-[#E65100]'
+                      : 'bg-[#FFFFFF] text-[#4A1C0C] border-[#EBD5B0]'
+                  }`}
+                >
+                  Reviews ({reviews.length})
+                </button>
               </div>
 
               {activeTab === 'bookings' && (
@@ -416,7 +489,7 @@ export default function AdminDashboard({ isOpen, onClose }) {
                   </table>
                 </div>
               </div>
-            ) : (
+            ) : activeTab === 'brahmins' ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {brahmins.length === 0 ? (
                   <div className="col-span-full text-center py-12 text-[#8D6E63]">
@@ -439,6 +512,64 @@ export default function AdminDashboard({ isOpen, onClose }) {
                       </div>
                     </div>
                   ))
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {reviews.length === 0 ? (
+                  <div className="col-span-full text-center py-12 text-[#8D6E63]">
+                    No devotee reviews submitted yet.
+                  </div>
+                ) : (
+                  reviews.map((rev) => {
+                    const revId = rev._id || rev.id;
+                    return (
+                      <div key={revId} className="vedic-card rounded-2xl p-5 flex flex-col justify-between">
+                        <div>
+                          <div className="flex justify-between items-start gap-2 mb-2">
+                            <div>
+                              <h3 className="font-heading text-lg font-bold text-[#4A1C0C]">{rev.name}</h3>
+                              <div className="text-xs text-[#8D6E63]">{rev.puja} • {rev.location}</div>
+                            </div>
+                            <span
+                              className={`text-xs px-2.5 py-0.5 rounded-full font-semibold shrink-0 ${
+                                rev.approved
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-[#FBEBD0] text-[#E65100]'
+                              }`}
+                            >
+                              {rev.approved ? 'Approved' : 'Pending'}
+                            </span>
+                          </div>
+                          <div className="text-xs font-bold text-[#C8961E] mb-2">
+                            {'★'.repeat(rev.rating || 5)}
+                          </div>
+                          <p className="text-sm text-[#5D4037] leading-relaxed mb-4">
+                            "{rev.comment}"
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#EBD5B0]">
+                          {!rev.approved && (
+                            <button
+                              type="button"
+                              onClick={() => handleApproveReview(revId)}
+                              className="flex-1 min-h-[38px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer border-none"
+                            >
+                              Approve
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteReview(revId)}
+                            className="min-h-[38px] px-3.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
               </div>
             )}
