@@ -54,12 +54,10 @@ export default function Preloader({ onComplete }) {
     >
       {/* Large Rotating Chakra with Sacred Om Dead-Center */}
       <div className="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center mb-4">
-        <motion.svg
+        <svg
           viewBox="0 0 200 200"
           aria-hidden="true"
-          animate={shouldReduceMotion ? undefined : { rotate: 360 }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
-          className="absolute inset-0 w-full h-full text-[#C8961E]/35 pointer-events-none select-none"
+          className="absolute inset-0 w-full h-full text-[#C8961E]/35 pointer-events-none select-none animate-chakra-spin"
         >
           <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="6 6" />
           <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -70,7 +68,7 @@ export default function Preloader({ onComplete }) {
               <circle cx="100" cy="13" r="3.2" fill="currentColor" />
             </g>
           ))}
-        </motion.svg>
+        </svg>
 
         {/* Sacred Om Emblem Exact Center Inside Chakra */}
         <motion.div

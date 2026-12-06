@@ -260,3 +260,16 @@
 .animate-vibrate {
   animation: vedic-vibrate 2.8s ease-in-out infinite;
 }
+
+@keyframes vedic-chakra-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-chakra-spin {
+  animation: vedic-chakra-spin 14s linear infinite;
+}
