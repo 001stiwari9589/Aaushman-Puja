@@ -57,8 +57,8 @@ export default function Navbar({ activeSection, isMobileView, onMobileNavigate }
       <header
         className={`fixed top-0 left-0 w-full z-40 transition-all duration-300 ${
           isScrolled
-            ? 'bg-[#FFF8EC]/95 backdrop-blur-md border-b border-[#EBD5B0] shadow-[0_4px_20px_rgba(74,28,12,0.08)] h-16'
-            : 'bg-[#FFF8EC]/85 backdrop-blur-sm border-b border-[#EBD5B0]/60 h-16 lg:h-20'
+            ? 'bg-[#FFF8EC]/95 backdrop-blur-md border-b border-[#EBD5B0] shadow-[0_4px_20px_rgba(74,28,12,0.08)] h-16 lg:h-14'
+            : 'bg-[#FFF8EC]/85 backdrop-blur-sm border-b border-[#EBD5B0]/60 h-16 lg:h-14'
         }`}
       >
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">

@@ -71,7 +71,7 @@ export default function Hero() {
     <section
       ref={heroSectionRef}
       id="hero"
-      className="relative min-h-[auto] lg:min-h-[68dvh] w-full flex items-center overflow-hidden bg-[#120A06] pt-24 pb-10 lg:pt-32 lg:pb-14"
+      className="relative min-h-[auto] lg:min-h-[68dvh] w-full flex items-center overflow-hidden bg-[#120A06] pt-24 pb-10 lg:pt-28 lg:pb-14"
     >
       {/* Hero Background HD Video with WebP/JPG fallback */}
       {posterOnly || bgVideoFailed ? (
