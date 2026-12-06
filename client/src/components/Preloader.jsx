@@ -10,14 +10,14 @@ export default function Preloader({ onComplete }) {
     import('./Testimonials').catch(() => {});
     import('./BrahminModal').catch(() => {});
 
-    // Smooth ~2.6 second preloader
+    // Fast ~1.5 second preloader with smooth blur-out reveal
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
           clearInterval(interval);
           return 100;
         }
-        return prev + 4;
+        return prev + 7;
       });
     }, 85);
 
@@ -28,7 +28,7 @@ export default function Preloader({ onComplete }) {
         // ignore storage errors
       }
       onComplete?.();
-    }, 2600);
+    }, 1500);
 
     return () => {
       clearInterval(interval);
@@ -38,10 +38,14 @@ export default function Preloader({ onComplete }) {
 
   return (
     <motion.div
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.35, ease: 'easeInOut' }}
-      className="fixed inset-0 z-[99999] bg-[#FFF8EC] flex flex-col items-center justify-center p-6 overflow-hidden"
+      initial={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+      exit={
+        shouldReduceMotion
+          ? { opacity: 0 }
+          : { opacity: 0, filter: 'blur(18px)', scale: 1.06 }
+      }
+      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed inset-0 z-[99999] bg-[#FFF8EC]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 overflow-hidden pointer-events-none"
     >
       {/* Large Rotating Chakra with Sacred Om Dead-Center */}
       <div className="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center mb-4">
