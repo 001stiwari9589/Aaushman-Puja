@@ -132,7 +132,7 @@ export default function BrahminModal({ isOpen, onClose }) {
             </h3>
 
             <p className="text-[#5D4037] text-base leading-relaxed mb-6 max-w-md mx-auto">
-              Your application to join the Aaushman Puja Acharya Council has been received. Our team will review your details and contact you.
+              Your application to join the Ayushman Puja Acharya Council has been received. Our team will review your details and contact you.
             </p>
 
             <button

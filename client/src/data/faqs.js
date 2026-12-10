@@ -1,7 +1,7 @@
 export const FAQS_DATA = [
   {
     id: 'faq-1',
-    question: 'How can I book a verified Pandit through Aaushman Puja?',
+    question: 'How can I book a verified Pandit through Ayushman Puja?',
     answer: 'Booking is effortless and takes less than 2 minutes. Choose your sacred Puja from our catalog, fill out the booking form with your preferred date, time slot, location, and language preference. Our Vedic coordinator will immediately call or message you on WhatsApp to confirm the Shubh Muhurat and coordinate all arrangements.'
   },
   {

@@ -80,7 +80,7 @@ export default function Contact() {
 
   const mailtoHref =
     'mailto:001stiwari9589@gmail.com?subject=' +
-    encodeURIComponent('Vedic Puja Inquiry - Aaushman Puja') +
+    encodeURIComponent('Vedic Puja Inquiry - Ayushman Puja') +
     '&body=' +
     encodeURIComponent('Namaste Pandit Ji,\n\nI would like to enquire about booking a Puja.\n\nName:\nPhone:\nCity:');
 

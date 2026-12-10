@@ -86,7 +86,7 @@ export default function Preloader({ onComplete }) {
       {/* Brand Name & Progress Bar Below */}
       <div className="relative z-10 flex flex-col items-center text-center">
         <div className="font-heading text-3xl sm:text-5xl font-bold text-[#4A1C0C] tracking-wider mb-1.5">
-          Aaushman Puja
+          Ayushman Puja
         </div>
         <p className="font-sans text-sm sm:text-base text-[#5D4037] mb-5">
           Authentic Vedic Rituals &amp; Sacred Ceremonies

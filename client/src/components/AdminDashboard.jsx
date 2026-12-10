@@ -220,7 +220,7 @@ export default function AdminDashboard({ isOpen, onClose }) {
           </div>
           <div>
             <div className="font-heading font-bold text-base sm:text-lg text-white">
-              Aaushman Puja Admin Portal
+              Ayushman Puja Admin Portal
             </div>
             <div className="text-xs text-[#FFF1D6]/75">
               Puja Enquiries &amp; Brahmin Council Management

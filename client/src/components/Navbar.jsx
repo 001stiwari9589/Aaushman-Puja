@@ -71,7 +71,7 @@ export default function Navbar({ activeSection, isMobileView, onMobileNavigate }
 
             <div className="text-left">
               <span className="font-heading text-xl sm:text-2xl font-bold tracking-wide block leading-tight text-[#4A1C0C]">
-                Aaushman Puja
+                Ayushman Puja
               </span>
               <span className="font-sans text-[10px] tracking-[0.18em] text-[#8D6E63] block uppercase font-semibold">
                 {t.brandSub}
@@ -191,7 +191,7 @@ export default function Navbar({ activeSection, isMobileView, onMobileNavigate }
               <div className="flex items-center gap-2.5">
                 <BrandLogo size="sm" />
                 <span className="font-heading font-bold text-[#4A1C0C] text-xl">
-                  Aaushman Puja
+                  Ayushman Puja
                 </span>
               </div>
               <button

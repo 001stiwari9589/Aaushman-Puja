@@ -209,8 +209,8 @@ export default function PanditsSection({ onOpenBrahminModal }) {
               <Sparkles className="w-4 h-4 text-[#FFD54F] shrink-0" />
               <span>
                 {language === 'hi'
-                  ? 'क्या आप वैदिक आचार्य हैं? आउष्मान पूजा से जुड़ें →'
-                  : 'Are you a Vedic Acharya? Join Aaushman Puja →'}
+                  ? 'क्या आप वैदिक आचार्य हैं? आयुष्मान पूजा से जुड़ें →'
+                  : 'Are you a Vedic Acharya? Join Ayushman Puja →'}
               </span>
             </button>
           </div>

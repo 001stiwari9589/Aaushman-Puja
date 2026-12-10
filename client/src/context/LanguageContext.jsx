@@ -148,7 +148,7 @@ export const TRANSLATIONS = {
       shastraTitle: '100% Shastra Compliant',
       shastraSub: 'Authentic Vedic Vidhi',
       p1Prefix: 'For centuries, ancient Vedic rituals have sustained spiritual peace, cosmic balance, and family prosperity. At ',
-      p1Brand: 'Aaushman Puja',
+      p1Brand: 'Ayushman Puja',
       p1Suffix: ', we are committed to preserving the uncompromised sanctity of sacred ceremonies in modern homes.',
       p2: 'Whether you are searching for a Pandit Ji near me, North Hindi Pandit, Bihari Pandit, Namkaran Pandit, or Vivah Hetu Pandit, our Gurukul-trained Acharyas bring deep mastery of Vedic mantras, Muhurat calculations, and authentic Shodashopachara worship directly to your home.',
       highlights: [
@@ -172,7 +172,7 @@ export const TRANSLATIONS = {
     },
     whyUs: {
       badge: 'Divine Assurance & Sanctity',
-      title: 'Why Choose Aaushman Puja',
+      title: 'Why Choose Ayushman Puja',
       subtitle: '"We uphold the eternal purity of ancient traditions so your sacred ceremonies bring joy, peace, and divine protection."',
       cards: [
         {
@@ -301,7 +301,7 @@ export const TRANSLATIONS = {
       items: [
         {
           id: 'faq-1',
-          question: 'How can I book a verified Pandit through Aaushman Puja?',
+          question: 'How can I book a verified Pandit through Ayushman Puja?',
           answer: 'Booking takes less than 2 minutes. Choose your Puja from our catalog, fill out the booking form with your date, time slot, address, and language preference. Our coordinator will promptly call or message you on WhatsApp to confirm the Shubh Muhurat.',
         },
         {
@@ -771,7 +771,7 @@ export function LanguageProvider({ children }) {
     document.title =
       language === 'hi'
         ? 'आउशमान पूजा – पूजा और संस्कार के लिए वैदिक पंडित जी बुक करें'
-        : 'Aaushman Puja – Book Vedic Pandit Ji for Puja & Sanskar';
+        : 'Ayushman Puja – Book Vedic Pandit Ji for Puja & Sanskar';
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) {
       descMeta.setAttribute(

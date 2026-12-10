@@ -1,4 +1,4 @@
-# Aaushman Puja | Vedic Rituals & Pandit Booking Platform
+# Ayushman Puja | Vedic Rituals & Pandit Booking Platform
 
 A warm, accessible full-stack Vedic puja and Gurukul-trained Pandit booking platform serving **Jabalpur, Madhya Pradesh** and across India.
 
@@ -42,7 +42,7 @@ Add these in **Vercel Project → Settings → Environment Variables** before de
 - `SMTP_PORT` (`587`)
 - `SMTP_USER` (SMTP sender email)
 - `SMTP_PASS` (16-char Gmail App Password)
-- `SMTP_FROM` (e.g. `"Aaushman Puja" <your_gmail@gmail.com>`)
+- `SMTP_FROM` (e.g. `"Ayushman Puja" <your_gmail@gmail.com>`)
 - `CLIENT_ORIGIN` (comma-separated production URLs, e.g. `https://aaushman-puja.vercel.app`)
 - `NODE_ENV=production`
 

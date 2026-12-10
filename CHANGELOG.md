@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the **Aaushman Puja** full-stack platform are documented below.
+All notable changes to the **Ayushman Puja** full-stack platform are documented below.
 
 ## [3.0.0] - 2026-12-06
 
@@ -14,7 +14,7 @@ All notable changes to the **Aaushman Puja** full-stack platform are documented 
 - Added `mongoose.Types.ObjectId.isValid` 404 guards on ID routes and allowed `-` / `'` in `nameRegex`.
 
 ### SEO, Branding & Media Optimization
-- Standardized brand name to **Aaushman Puja** across `index.html`, `faqs.js`, `BrahminModal.jsx`, `AdminDashboard.jsx`, `LanguageContext.jsx`, `server/.env.example`, and docs.
+- Standardized brand name to **Ayushman Puja** across `index.html`, `faqs.js`, `BrahminModal.jsx`, `AdminDashboard.jsx`, `LanguageContext.jsx`, `server/.env.example`, and docs.
 - Updated `client/index.html` with concise title/description, dynamic Hindi/English title & meta description switching in `LanguageContext.jsx`, `1200x630` `og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `site.webmanifest`, LocalBusiness `PostalAddress`, and dynamic `noindex, nofollow` on `/admin`.
 - Removed duplicate videos (`hero-bg.mp4`, `puja-hero.mp4`) and unused components (`GoldenCursor.jsx`, `HowItWorks.jsx`, `WhyChooseUs.jsx`); compressed large JPGs and added WebP assets for `lakshmi-puja` and `any-other-puja`.
 - Restored `sessionStorage` (`divine_vedic_visited`) skip check in `App.jsx` while keeping the `Preloader.jsx` 1.2s Chakra + blur-out animation intact.

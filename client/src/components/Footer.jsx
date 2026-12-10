@@ -36,7 +36,7 @@ export default function Footer({ onOpenBrahminModal, isMobileView, onMobileNavig
             <div className="flex items-center gap-2.5 mb-3">
               <BrandLogo size="sm" />
               <span className="font-heading text-xl font-bold text-white">
-                Aaushman Puja
+                Ayushman Puja
               </span>
             </div>
 
@@ -144,7 +144,7 @@ export default function Footer({ onOpenBrahminModal, isMobileView, onMobileNavig
         {/* Copyright & Developer Credit */}
         <div className="border-t border-[#FFF1D6]/15 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#FFF1D6]/75 text-center sm:text-left">
           <div>
-            © {new Date().getFullYear()} Aaushman Puja. All Rights Reserved.
+            © {new Date().getFullYear()} Ayushman Puja. All Rights Reserved.
           </div>
           <div>
             Developed by <span className="font-semibold text-[#FFF1D6]">Satyam Tiwari</span>

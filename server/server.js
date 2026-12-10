@@ -318,18 +318,18 @@ const verifyApprovalToken = (id, decision, exp, token) => {
   return safeCompare(expected, String(token || ''));
 };
 
-const wrapAaushmanEmail = (badgeText, heading, bodyHtml) => `
+const wrapAyushmanEmail = (badgeText, heading, bodyHtml) => `
   <div style="font-family:'Poppins',Arial,Helvetica,sans-serif;background:#FFF8EC;padding:18px 12px;color:#4A1C0C;">
     <div style="max-width:680px;width:100%;margin:0 auto;background:#FFFFFF;border:2px solid #EBD5B0;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(74,28,12,0.10);">
-      <!-- Branded Header with Aaushman Puja Logo -->
+      <!-- Branded Header with Ayushman Puja Logo -->
       <div style="background:linear-gradient(135deg,#3B1208 0%,#5C1E0E 100%);padding:22px 26px;border-bottom:3px solid #C8961E;">
         <table role="presentation" style="width:100%;border-collapse:collapse;">
           <tr>
             <td style="width:58px;vertical-align:middle;">
-              <img src="${SITE_BASE_URL}/favicon.svg" alt="Aaushman Puja" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:50%;border:2px solid #C8961E;background:#FFF8EC;" />
+              <img src="${SITE_BASE_URL}/favicon.svg" alt="Ayushman Puja" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:50%;border:2px solid #C8961E;background:#FFF8EC;" />
             </td>
             <td style="vertical-align:middle;padding-left:12px;">
-              <div style="font-family:Georgia,serif;font-size:23px;font-weight:800;color:#FFF8EC;line-height:1.2;">Aaushman Puja</div>
+              <div style="font-family:Georgia,serif;font-size:23px;font-weight:800;color:#FFF8EC;line-height:1.2;">Ayushman Puja</div>
               <div style="font-size:11px;font-weight:700;letter-spacing:1.6px;color:#C8961E;text-transform:uppercase;margin-top:3px;">Pujan &amp; Sanskar • ${escapeHtml(badgeText)}</div>
             </td>
           </tr>
@@ -344,7 +344,7 @@ const wrapAaushmanEmail = (badgeText, heading, bodyHtml) => `
 
       <!-- Footer -->
       <div style="background:#FFF8EC;padding:14px 26px;border-top:1px solid #EBD5B0;font-size:12px;color:#8D6E63;text-align:center;">
-        Sent from <a href="${SITE_BASE_URL}" style="color:#E65100;font-weight:700;text-decoration:none;">Aaushman Puja Website</a>
+        Sent from <a href="${SITE_BASE_URL}" style="color:#E65100;font-weight:700;text-decoration:none;">Ayushman Puja Website</a>
       </div>
     </div>
   </div>`;
@@ -408,10 +408,10 @@ const sendBookingNotification = async (booking, panditEmail = '') => {
     }
 
     await sendMailWithTimeout(transporter, {
-      from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
+      from: process.env.SMTP_FROM || `"Ayushman Puja" <${ADMIN_EMAIL}>`,
       to: recipients.join(', '),
-      subject: `[Aaushman Puja] New Booking: ${booking.puja} - ${booking.fullName}`,
-      html: wrapAaushmanEmail('New Puja Booking', `New Puja Booking: ${booking.puja}`, bodyHtml),
+      subject: `[Ayushman Puja] New Booking: ${booking.puja} - ${booking.fullName}`,
+      html: wrapAyushmanEmail('New Puja Booking', `New Puja Booking: ${booking.puja}`, bodyHtml),
     });
 
     if (booking.email) {
@@ -424,10 +424,10 @@ const sendBookingNotification = async (booking, panditEmail = '') => {
           <p style="margin:0;"><strong>City / Location:</strong> ${escapeHtml(booking.city)}</p>
         </div>`;
       await sendMailWithTimeout(transporter, {
-        from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
+        from: process.env.SMTP_FROM || `"Ayushman Puja" <${ADMIN_EMAIL}>`,
         to: booking.email,
-        subject: `Aaushman Puja — Booking Enquiry Received (${booking.puja})`,
-        html: wrapAaushmanEmail('Booking Confirmation', 'Aapki Booking Enquiry Mil Gayi Hai', customerHtml),
+        subject: `Ayushman Puja — Booking Enquiry Received (${booking.puja})`,
+        html: wrapAyushmanEmail('Booking Confirmation', 'Aapki Booking Enquiry Mil Gayi Hai', customerHtml),
       });
     }
   } catch (err) {
@@ -453,11 +453,11 @@ const sendContactNotification = async ({ name, email, phone, message }) => {
       ${cleanPhone ? `<a href="tel:${cleanPhone}" style="display:inline-block;background:#E65100;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-right:10px;">Call Now</a><a href="https://wa.me/91${cleanPhone.slice(-10)}" style="display:inline-block;background:#25D366;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;">WhatsApp</a>` : ''}`;
 
     await sendMailWithTimeout(transporter, {
-      from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
+      from: process.env.SMTP_FROM || `"Ayushman Puja" <${ADMIN_EMAIL}>`,
       to: ADMIN_EMAIL,
       replyTo: email,
-      subject: `[Aaushman Puja] Contact Inquiry from ${name}`,
-      html: wrapAaushmanEmail('Contact Inquiry', `Contact Inquiry from ${name}`, bodyHtml),
+      subject: `[Ayushman Puja] Contact Inquiry from ${name}`,
+      html: wrapAyushmanEmail('Contact Inquiry', `Contact Inquiry from ${name}`, bodyHtml),
     });
   } catch (err) {
     console.error('Contact email error:', err.message);
@@ -483,7 +483,7 @@ const sendBrahminNotification = async (brahmin) => {
            <a href="${approveUrl}" style="display:inline-block;background:#16A34A;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-right:10px;margin-bottom:8px;">✓ Approve Pandit</a>
            <a href="${rejectUrl}" style="display:inline-block;background:#DC2626;color:#FFFFFF;padding:13px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;margin-bottom:8px;">✕ Reject Application</a>
          </div>
-         <p style="font-size:13px;color:#8D6E63;margin-top:12px;">Approving will display this Acharya on the Aaushman Puja website and route their bookings to ${escapeHtml(brahmin.email)}.</p>`
+         <p style="font-size:13px;color:#8D6E63;margin-top:12px;">Approving will display this Acharya on the Ayushman Puja website and route their bookings to ${escapeHtml(brahmin.email)}.</p>`
       : `<p style="font-size:13px;color:#8D6E63;">Approve/Reject links disabled (JWT_SECRET not configured).</p>`;
 
     const bodyHtml = `
@@ -499,11 +499,11 @@ const sendBrahminNotification = async (brahmin) => {
       </div>
       ${actionButtons}`;
     await sendMailWithTimeout(transporter, {
-      from: process.env.SMTP_FROM || `"Aaushman Puja" <${ADMIN_EMAIL}>`,
+      from: process.env.SMTP_FROM || `"Ayushman Puja" <${ADMIN_EMAIL}>`,
       to: ADMIN_EMAIL,
       replyTo: brahmin.email,
-      subject: `[Aaushman Puja] Approve / Reject Pandit: ${brahmin.fullName}`,
-      html: wrapAaushmanEmail('Acharya Approval Request', `New Acharya Application: ${brahmin.fullName}`, bodyHtml),
+      subject: `[Ayushman Puja] Approve / Reject Pandit: ${brahmin.fullName}`,
+      html: wrapAyushmanEmail('Acharya Approval Request', `New Acharya Application: ${brahmin.fullName}`, bodyHtml),
     });
   } catch (err) {
     console.error('Brahmin email error:', err.message);
@@ -844,7 +844,7 @@ app.get('/api/brahmins/action', (req, res) => {
   return res.send(`
     <!doctype html>
     <html>
-      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aaushman Puja — Confirm Action</title></head>
+      <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ayushman Puja — Confirm Action</title></head>
       <body style="font-family:Arial,sans-serif;background:#FFF8EC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;">
         <div style="max-width:460px;width:100%;background:#FFFFFF;border:2px solid #EBD5B0;border-radius:18px;padding:32px;text-align:center;box-shadow:0 10px 30px rgba(74,28,12,0.1);">
           <h1 style="margin:0 0 12px;color:#4A1C0C;font-size:22px;">Confirm Acharya ${isApprove ? 'Approval' : 'Rejection'}</h1>
@@ -909,16 +909,16 @@ app.post('/api/brahmins/action', async (req, res) => {
     return res.send(`
       <!doctype html>
       <html>
-        <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aaushman Puja — ${newStatus}</title></head>
+        <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ayushman Puja — ${newStatus}</title></head>
         <body style="font-family:Arial,sans-serif;background:#FFF8EC;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px;">
           <div style="max-width:460px;width:100%;background:#FFFFFF;border:2px solid #EBD5B0;border-radius:18px;padding:32px;text-align:center;box-shadow:0 10px 30px rgba(74,28,12,0.1);">
             <div style="font-size:44px;margin-bottom:10px;">${isApproved ? '✅' : '❌'}</div>
             <h1 style="margin:0 0 10px;color:#4A1C0C;font-size:24px;">Acharya ${newStatus}!</h1>
             <p style="color:#5D4037;font-size:15px;line-height:1.6;margin:0 0 22px;">
               <strong>${escapeHtml(foundName)}</strong> has been marked as <strong>${newStatus}</strong>.
-              ${isApproved ? 'They will now appear on the Aaushman Puja website and receive their booking emails.' : 'They will NOT be displayed on the website.'}
+              ${isApproved ? 'They will now appear on the Ayushman Puja website and receive their booking emails.' : 'They will NOT be displayed on the website.'}
             </p>
-            <a href="${SITE_BASE_URL}" style="display:inline-block;background:#E65100;color:#FFFFFF;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;">Visit Aaushman Puja</a>
+            <a href="${SITE_BASE_URL}" style="display:inline-block;background:#E65100;color:#FFFFFF;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;">Visit Ayushman Puja</a>
           </div>
         </body>
       </html>`);
@@ -1091,7 +1091,7 @@ app.delete('/api/reviews/:id', verifyAdminToken, async (req, res) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'Aaushman Puja API',
+    service: 'Ayushman Puja API',
     mongoConnected: isMongoConnected,
     smtpConfigured: isSmtpConfigured,
     timestamp: new Date().toISOString(),
@@ -1100,7 +1100,7 @@ app.get('/api/health', (req, res) => {
 
 if (!process.env.VERCEL) {
   app.listen(PORT, () => {
-    console.log(`🕉️ Aaushman Puja Server running securely on port ${PORT}`);
+    console.log(`🕉️ Ayushman Puja Server running securely on port ${PORT}`);
   });
 }
 
