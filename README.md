@@ -43,13 +43,13 @@ Add these in **Vercel Project → Settings → Environment Variables** before de
 - `SMTP_USER` (SMTP sender email)
 - `SMTP_PASS` (16-char Gmail App Password)
 - `SMTP_FROM` (e.g. `"Ayushman Puja" <your_gmail@gmail.com>`)
-- `CLIENT_ORIGIN` (comma-separated production URLs, e.g. `https://aaushman-puja.vercel.app`)
+- `CLIENT_ORIGIN` (comma-separated production URLs, e.g. `https://ayushman-puja.vercel.app`)
 - `NODE_ENV=production`
 
 ## Deploy Checklist
 1. Push latest changes to GitHub `main` and confirm Vercel build (`npm --prefix client run build`) succeeds.
 2. Verify all 12 Vercel Environment Variables above are set for **Production** (and Redeploy after any edit).
-3. Open `https://aaushman-puja.vercel.app/api/health` and confirm:
+3. Open `https://ayushman-puja.vercel.app/api/health` and confirm:
    - `"mongoConnected": true`
    - `"smtpConfigured": true`
 4. Submit a test booking and verify both the Admin email and (if provided) Customer confirmation email arrive without exposing internal addresses.

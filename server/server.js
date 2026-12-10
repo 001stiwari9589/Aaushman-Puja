@@ -298,7 +298,7 @@ const sendMailWithTimeout = (transporter, mailOptions, timeoutMs = 8000) =>
     ),
   ]);
 
-const SITE_BASE_URL = 'https://aaushman-puja.vercel.app';
+const SITE_BASE_URL = 'https://ayushman-puja.vercel.app';
 const APPROVAL_SECRET = JWT_SECRET || '';
 const APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
